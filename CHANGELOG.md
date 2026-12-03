@@ -112,6 +112,13 @@ already out of date, which is the other half of what a package manager is for.
 
 ### Fixed
 
+- **The plugin is rejected on Omarchy 4.5 / 4.6 (Qt 6.12).** Qt 6.12 ships its
+  own `Color` type in the default `QtQuick` namespace, which shadows the shell's
+  palette singleton, so a bare `Color.accent` in a plugin now resolves against
+  the wrong type. `BarWidget.qml`, `CategorySidebar.qml` and `Panel.qml` import
+  `qs.Commons as Commons` and qualify every palette lookup as `Commons.Color.*`;
+  the unqualified import stays for `Style`, `Util` and `Border`.
+
 - **The bar button did nothing at all.** Clicking FossFetch did not open the
   panel — no window, no error, nothing in the shell log. `3aad206` gave the
   panel its own `property bool opened`, which silently shadowed the shell `Panel`

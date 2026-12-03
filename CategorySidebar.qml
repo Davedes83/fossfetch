@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as QC
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "CategoryModel.js" as CategoryModel
 
@@ -33,8 +34,8 @@ Item {
     // Background with frosted effect matching panel
     Rectangle {
         anchors.fill: parent
-        color: Util.alpha(Color.popups.background, 0.98)
-        border.color: Util.alpha(Color.popups.text, 0.08)
+        color: Util.alpha(Commons.Color.popups.background, 0.98)
+        border.color: Util.alpha(Commons.Color.popups.text, 0.08)
         border.width: 1
         radius: Style.space(12)
     }
@@ -48,7 +49,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Style.space(48)
             color: "transparent"
-            border.color: Util.alpha(Color.popups.text, 0.06)
+            border.color: Util.alpha(Commons.Color.popups.text, 0.06)
             border.width: 1
             radius: Style.space(8)
 
@@ -62,7 +63,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     font.family: Style.font.resolvedFamily
                     font.pixelSize: Style.font.body
-                    color: Util.alpha(Color.popups.text, 0.5)
+                    color: Util.alpha(Commons.Color.popups.text, 0.5)
                     text: "\uDB80\uDF49" // magnify
                 }
 
@@ -78,9 +79,9 @@ Item {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Util.alpha(Color.popups.background, 0.6)
+                        color: Util.alpha(Commons.Color.popups.background, 0.6)
                         radius: Style.space(6)
-                        border.color: filterInput.focused ? Color.accent : "transparent"
+                        border.color: filterInput.focused ? Commons.Color.accent : "transparent"
                         border.width: filterInput.focused ? 1.5 : 0
                         Behavior on border.color { ColorAnimation { duration: 120 } }
                     }
@@ -92,7 +93,7 @@ Item {
                         anchors.margins: Style.space(8)
                         font.family: Style.font.resolvedFamily
                         font.pixelSize: Style.font.caption + 1
-                        color: filterInput.text ? Color.popups.text : Util.alpha(Color.popups.text, 0.4)
+                        color: filterInput.text ? Commons.Color.popups.text : Util.alpha(Commons.Color.popups.text, 0.4)
                         text: filterInput.text || "Filter categories…"
                         elide: Text.ElideRight
                     }
@@ -104,7 +105,7 @@ Item {
                         anchors.margins: Style.space(10)
                         width: 1.5
                         height: Style.font.body * 1.2
-                        color: Color.accent
+                        color: Commons.Color.accent
                         visible: filterInput.focused && (Math.floor(Date.now() / 500) % 2 === 0)
                     }
 
@@ -149,12 +150,12 @@ Item {
                         width: Style.space(18)
                         height: Style.space(18)
                         radius: Style.space(9)
-                        color: parent.hovered ? Util.alpha(Color.popups.text, 0.12) : "transparent"
+                        color: parent.hovered ? Util.alpha(Commons.Color.popups.text, 0.12) : "transparent"
                         Text {
                             anchors.centerIn: parent
                             font.family: Style.font.family
                             font.pixelSize: Style.font.caption
-                            color: Util.alpha(Color.popups.text, 0.6)
+                            color: Util.alpha(Commons.Color.popups.text, 0.6)
                             text: "\u00D7"
                         }
                     }
@@ -175,12 +176,12 @@ Item {
                         width: Style.space(18)
                         height: Style.space(18)
                         radius: Style.space(9)
-                        color: parent.hovered ? Util.alpha(Color.popups.text, 0.12) : "transparent"
+                        color: parent.hovered ? Util.alpha(Commons.Color.popups.text, 0.12) : "transparent"
                         Text {
                             anchors.centerIn: parent
                             font.family: Style.font.resolvedFamily
                             font.pixelSize: Style.font.caption
-                            color: Util.alpha(Color.popups.text, 0.6)
+                            color: Util.alpha(Commons.Color.popups.text, 0.6)
                             text: "\uDB80\uDD56" // close
                         }
                     }
@@ -253,7 +254,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             font.family: Style.font.resolvedFamily
                             font.pixelSize: Style.font.body
-                            color: catDelegate.highlighted ? Color.accent : Util.alpha(Color.popups.text, 0.7)
+                            color: catDelegate.highlighted ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.7)
                             text: model.icon
                         }
                         // Category label
@@ -262,7 +263,7 @@ Item {
                             elide: Text.ElideRight
                             font.family: Style.font.resolvedFamily
                             font.pixelSize: Style.font.caption + 1
-                            color: catDelegate.highlighted ? Color.popups.text : Util.alpha(Color.popups.text, 0.85)
+                            color: catDelegate.highlighted ? Commons.Color.popups.text : Util.alpha(Commons.Color.popups.text, 0.85)
                             text: model.label
                         }
                     }
@@ -271,7 +272,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Style.space(2)
                     radius: Style.space(6)
-                    color: catDelegate.highlighted ? Util.alpha(Color.accent, 0.14) : "transparent"
+                    color: catDelegate.highlighted ? Util.alpha(Commons.Color.accent, 0.14) : "transparent"
                     Behavior on color { ColorAnimation { duration: 100 } }
                 }
             }
@@ -282,14 +283,14 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Style.space(36)
             color: "transparent"
-            border.color: Util.alpha(Color.popups.text, 0.06)
+            border.color: Util.alpha(Commons.Color.popups.text, 0.06)
             border.width: 1
 
             Text {
                 anchors.centerIn: parent
                 font.family: Style.font.resolvedFamily
                 font.pixelSize: Style.font.caption - 1
-                color: Util.alpha(Color.popups.text, 0.45)
+                color: Util.alpha(Commons.Color.popups.text, 0.45)
                 text: "↑↓ navigate · Enter select · Esc clear filter"
             }
         }

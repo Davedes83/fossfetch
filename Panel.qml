@@ -17,6 +17,7 @@ import Quickshell
 // token for new spacing; use Style.space() only for a component's own size.
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 // Model.js is imported as a namespace with a plain `import "..." as`, which is
 // the only form QML accepts for a JS resource (`.import "..." as` is a syntax
@@ -76,7 +77,7 @@ Panel {
   readonly property color flatpakColor:   root.themeColor("blue",   "#89b4fa")
   readonly property color confirmColor:   root.themeColor("yellow", "#f9e2af")
   // Highlight colour for the matched run in a card title.
-  readonly property string matchColor: String(Color.accent)
+  readonly property string matchColor: String(Commons.Color.accent)
 
   // --------------------------------------------------------------- icon set
   // One glyph per concept, one place. Every codepoint below was read out of the
@@ -126,11 +127,11 @@ Panel {
     // of each one drifting on its own side bearing.
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
-    color: Util.alpha(Color.popups.text, tint)
+    color: Util.alpha(Commons.Color.popups.text, tint)
   }
 
   FileView {
-    path: Color.home + "/.local/state/omarchy/current/theme/colors.toml"
+    path: Commons.Color.home + "/.local/state/omarchy/current/theme/colors.toml"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
@@ -1074,11 +1075,11 @@ function batchPkgCount(mode) {
   function trustLabel(e) { return Model.trustLabel(e) }
 
   function trustColor(e) {
-    if (!e) return Color.popups.text
+    if (!e) return Commons.Color.popups.text
     if (String(e.aurOutdated || "") !== "") return root.confirmColor
     var v = parseInt(e.aurVotes, 10)
     if (isNaN(v) || v <= 0 || v < 10) return root.confirmColor
-    return Util.alpha(Color.popups.text, 0.55)
+    return Util.alpha(Commons.Color.popups.text, 0.55)
   }
 
   // The row's primary source. Drives the card's colour rail and its fallback
@@ -3452,7 +3453,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
   // Popup-surface conventions shared with the system dropdowns. The panel
   // itself already renders the frosted popups surface + popups border via
   // KeyboardPanel; the selected-row treatment mirrors the menu's.
-  readonly property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", Color.menu.selectedBorder, 0)
+  readonly property var selectedBorderSpec: Border.surfaceSpec("menu", "selected-border", Commons.Color.menu.selectedBorder, 0)
 
   KeyboardPanel {
     id: panel
@@ -3552,14 +3553,14 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
         PanelHero {
           id: panelHero
           width: parent.width
-          foreground: Color.popups.text
+          foreground: Commons.Color.popups.text
           title: "FossFetch"
           meta: root.tabCaption()
           fontFamily: Style.font.family
           iconComponent: Component {
             Icon {
               text: root.icons.search
-              color: Color.accent
+              color: Commons.Color.accent
               // PanelHero declares `iconSize: Style.font.display` but never
               // applies it to the loader, so the mark takes its size from here.
               // 24px against a 14px title — a confident hero, not a caption
@@ -3575,7 +3576,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                 id: categoriesBtn
                 iconText: "\uDB81\uDDD8"  // palette (Material Design)
                 tooltipText: "Browse by category (Ctrl+B)"
-                foreground: Color.popups.text
+                foreground: Commons.Color.popups.text
                 fontFamily: Style.font.resolvedFamily
                 fontSize: Style.font.body
                 focusable: false
@@ -3585,7 +3586,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                   anchors.fill: parent
                   anchors.margins: -Style.spacing.xs
                   radius: Style.cornerRadius
-                  color: root.categorySidebarOpen ? Util.alpha(Color.accent, 0.18) : "transparent"
+                  color: root.categorySidebarOpen ? Util.alpha(Commons.Color.accent, 0.18) : "transparent"
                   Behavior on color { ColorAnimation { duration: 120 } }
                   z: -1
                 }
@@ -3593,7 +3594,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
               PanelActionButton {
                 iconText: root.showOptions ? root.icons.close : root.icons.settings
                 tooltipText: root.showOptions ? "Close settings" : "Settings"
-                foreground: Color.popups.text
+                foreground: Commons.Color.popups.text
                 fontFamily: Style.font.resolvedFamily
                 fontSize: Style.font.body
                 focusable: false
@@ -3620,9 +3621,9 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
             id: tabTrack
             anchors.fill: parent
             radius: Style.cornerRadius
-            color: Util.alpha(Color.popups.text, 0.05)
+            color: Util.alpha(Commons.Color.popups.text, 0.05)
             border.width: Style.spacing.hairline
-            border.color: Util.alpha(Color.popups.text, 0.12)
+            border.color: Util.alpha(Commons.Color.popups.text, 0.12)
 
             Row {
               id: tabRow
@@ -3645,8 +3646,8 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                     anchors.fill: parent
                     radius: Math.max(0, Style.cornerRadius - Style.spacing.hairline)
                     color: segment.active
-                      ? Util.alpha(Color.accent, 0.20)
-                      : (segmentMouse.containsMouse ? Util.alpha(Color.popups.text, 0.07) : "transparent")
+                      ? Util.alpha(Commons.Color.accent, 0.20)
+                      : (segmentMouse.containsMouse ? Util.alpha(Commons.Color.popups.text, 0.07) : "transparent")
 
                     Behavior on color { ColorAnimation { duration: 120 } }
                   }
@@ -3660,13 +3661,13 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                     width: Style.spacing.hairline
                     height: parent.height - Style.space(8)
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Util.alpha(Color.popups.text, 0.12)
+                    color: Util.alpha(Commons.Color.popups.text, 0.12)
                   }
 
                   Text {
                     anchors.centerIn: parent
                     text: root.shortTabLabel(modelData)
-                    color: segment.active ? Color.accent : Color.popups.text
+                    color: segment.active ? Commons.Color.accent : Commons.Color.popups.text
                     font.family: Style.font.family
                     font.pixelSize: Style.font.caption
                     font.bold: segment.active
@@ -3687,7 +3688,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
         }
 
         PanelSeparator {
-          foreground: Color.popups.text
+          foreground: Commons.Color.popups.text
         }
 
         // ------------------------------------------------------ options panel
@@ -3734,7 +3735,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "AUR install uses"
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true
@@ -3765,7 +3766,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
               visible: root.aurEnabled && Object.keys(root.aurHelpersInstalled).length > 0
                        && !root.aurHelperInstalled
               text: root.aurHelper + " is not installed — AUR installs will fail. Pick a helper you have, or install one."
-              color: Color.urgent
+              color: Commons.Color.urgent
               font.family: Style.font.family
               font.pixelSize: Style.font.caption - 1
               wrapMode: Text.WordWrap
@@ -3782,7 +3783,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Design"
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true
@@ -3839,7 +3840,7 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Buy Me a Coffee"
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -3852,16 +3853,16 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
                 height: Style.space(18)
                 radius: Math.max(2, Style.cornerRadius - 2)
                 color: root.showCoffeeButton
-                  ? Style.selectedFillFor(Color.popups.text, Color.accent)
-                  : (coffeeBoxMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent")
+                  ? Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent)
+                  : (coffeeBoxMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent")
                 border.width: Style.controlBorderWidth(root.showCoffeeButton, coffeeBoxMouse.containsMouse)
-                border.color: Style.controlBorder(root.showCoffeeButton, coffeeBoxMouse.containsMouse, Color.popups.text, Color.accent)
+                border.color: Style.controlBorder(root.showCoffeeButton, coffeeBoxMouse.containsMouse, Commons.Color.popups.text, Commons.Color.accent)
                 Behavior on border.color { ColorAnimation { duration: 150 } }
 
 Icon {
                     anchors.centerIn: parent
                     text: root.icons.check
-                    color: root.showCoffeeButton ? Color.accent : "transparent"
+                    color: root.showCoffeeButton ? Commons.Color.accent : "transparent"
                     iconSize: Style.font.bodySmall
                   }
 
@@ -3896,7 +3897,7 @@ Icon {
               implicitHeight: Style.space(30)
               radius: Style.cornerRadius
               color: buyHover.containsMouse
-                ? Style.hoverFillFor(Color.popups.text, Color.accent)
+                ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent)
                 : "transparent"
               Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -3922,7 +3923,7 @@ Icon {
                     radius: width / 2
                     color: "transparent"
                     border.width: Math.max(1, Style.space(2))
-                    border.color: Color.accent
+                    border.color: Commons.Color.accent
                   }
 
                   Rectangle {
@@ -3932,7 +3933,7 @@ Icon {
                     width: Style.space(15)
                     height: Style.space(12)
                     radius: Math.max(2, Style.space(3))
-                    color: Color.accent
+                    color: Commons.Color.accent
                   }
                 }
 
@@ -3941,7 +3942,7 @@ Icon {
                   height: Style.space(18)
                   verticalAlignment: Text.AlignVCenter
                   text: "Support on Ko-fi"
-                  color: Color.popups.text
+                  color: Commons.Color.popups.text
                   textFormat: Text.PlainText
                   font.family: Style.font.family
                   font.pixelSize: Style.font.caption
@@ -3970,7 +3971,7 @@ Icon {
               width: parent.width
               visible: root.showCoffeeButton
               text: "If you find FossFetch helpful, a coffee keeps it brewing."
-              color: Util.alpha(Color.popups.text, 0.5)
+              color: Util.alpha(Commons.Color.popups.text, 0.5)
               font.family: Style.font.family
               font.pixelSize: Style.font.caption - 1
               horizontalAlignment: Text.AlignHCenter
@@ -3985,7 +3986,7 @@ Icon {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Density"
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true
@@ -4023,9 +4024,9 @@ Icon {
           width: parent.width
           implicitHeight: root.isOffline ? Style.space(32) : 0
           visible: root.isOffline
-          color: Util.alpha(Color.urgent, 0.12)
+          color: Util.alpha(Commons.Color.urgent, 0.12)
           border.width: Style.spacing.hairline
-          border.color: Util.alpha(Color.urgent, 0.4)
+          border.color: Util.alpha(Commons.Color.urgent, 0.4)
           radius: Style.cornerRadius
 
           Behavior on implicitHeight {
@@ -4040,7 +4041,7 @@ Icon {
             Text {
               anchors.verticalCenter: parent.verticalCenter
               text: "\uDB81\uDDD6  Offline — showing cached results only"
-              color: Color.urgent
+              color: Commons.Color.urgent
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
               font.bold: true
@@ -4065,9 +4066,9 @@ Icon {
             id: searchBox
             anchors.fill: parent
             radius: Style.cornerRadius
-            color: Style.controlFill(searchField.activeFocus, searchField.hovered, Color.popups.text, Color.accent)
+            color: Style.controlFill(searchField.activeFocus, searchField.hovered, Commons.Color.popups.text, Commons.Color.accent)
             border.width: Style.controlBorderWidth(searchField.activeFocus, searchField.hovered)
-            border.color: Style.controlBorder(searchField.activeFocus, searchField.hovered, Color.popups.text, Color.accent)
+            border.color: Style.controlBorder(searchField.activeFocus, searchField.hovered, Commons.Color.popups.text, Commons.Color.accent)
             smooth: true
 
             // Soft outer glow that fades in on hover/focus, matching the
@@ -4076,7 +4077,7 @@ Icon {
               anchors.fill: parent
               radius: Style.cornerRadius
               color: "transparent"
-              border.color: Util.alpha(Color.accent, 0.6)
+              border.color: Util.alpha(Commons.Color.accent, 0.6)
               border.width: 2
               opacity: (searchField.hovered || searchField.activeFocus) ? 0.7 : 0
               Behavior on opacity { NumberAnimation { duration: 180 } }
@@ -4085,7 +4086,7 @@ Icon {
             Icon {
               id: icon
               text: root.icons.search
-              color: Util.alpha(Color.popups.text, 0.45)
+              color: Util.alpha(Commons.Color.popups.text, 0.45)
               iconSize: Style.font.title
               anchors.left: parent.left
               anchors.leftMargin: Style.spacing.xxl
@@ -4303,14 +4304,14 @@ Icon {
                     selEndMetrics.advanceWidth - selStartMetrics.advanceWidth)
                   y: searchTextItem.y
                   height: searchTextItem.height
-                  color: Util.alpha(Color.accent, 0.35)
+                  color: Util.alpha(Commons.Color.accent, 0.35)
                 }
 
                 Text {
                   visible: searchField.text === ""
                   x: -searchView.viewX
                   text: root.tabPlaceholder()
-                  color: Util.alpha(Color.popups.text, 0.45)
+                  color: Util.alpha(Commons.Color.popups.text, 0.45)
                   font.family: Style.font.family
                   font.pixelSize: Style.font.body
                   textFormat: Text.PlainText
@@ -4322,7 +4323,7 @@ Icon {
                   visible: searchField.text !== ""
                   x: -searchView.viewX
                   text: searchField.text
-                  color: Color.popups.text
+                  color: Commons.Color.popups.text
                   font.family: Style.font.family
                   font.pixelSize: Style.font.body
                   textFormat: Text.PlainText
@@ -4336,7 +4337,7 @@ Icon {
                   y: searchTextItem.y
                   width: 2
                   height: searchTextItem.height
-                  color: Color.accent
+                  color: Commons.Color.accent
                 }
               }
 
@@ -4550,7 +4551,7 @@ Icon {
             anchors.rightMargin: Style.spacing.sm
             anchors.verticalCenter: parent.verticalCenter
             text: "Sort: " + root.sortLabelFor() + "  (Ctrl+S)"
-            color: sortLabelMouse.containsMouse ? Color.accent : Util.alpha(Color.popups.text, 0.6)
+            color: sortLabelMouse.containsMouse ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.6)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             elide: Text.ElideRight
@@ -4605,7 +4606,7 @@ Icon {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedCount + " selected"
-            color: Util.alpha(Color.popups.text, 0.7)
+            color: Util.alpha(Commons.Color.popups.text, 0.7)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             textFormat: Text.PlainText
@@ -4666,9 +4667,9 @@ Icon {
             anchors.fill: parent
             anchors.margins: Style.spacing.md
             radius: Style.cornerRadius
-            color: Util.alpha(Color.accent, 0.1)
+            color: Util.alpha(Commons.Color.accent, 0.1)
             border.width: Style.spacing.hairline
-            border.color: Util.alpha(Color.accent, 0.3)
+            border.color: Util.alpha(Commons.Color.accent, 0.3)
 
             Row {
               anchors.centerIn: parent
@@ -4677,7 +4678,7 @@ Icon {
               Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Update all (" + root.updateCount + ")"
-                color: Color.accent
+                color: Commons.Color.accent
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true
@@ -4800,14 +4801,14 @@ Icon {
               // how long a name/description/button label gets.
               clip: true
               color: isChecked
-                ? Util.alpha(Color.accent, 0.14)
-                : (isHovered ? Util.alpha(Color.popups.text, 0.05) : "transparent")
+                ? Util.alpha(Commons.Color.accent, 0.14)
+                : (isHovered ? Util.alpha(Commons.Color.popups.text, 0.05) : "transparent")
               border.width: isChecked
                 ? Border.uniformWidth(root.selectedBorderSpec)
                 : (isCursor ? 1 : 0)
               border.color: isChecked
                 ? Border.color(root.selectedBorderSpec)
-                : (isCursor ? Util.alpha(Color.accent, 0.5) : "transparent")
+                : (isCursor ? Util.alpha(Commons.Color.accent, 0.5) : "transparent")
 
               // Source rail: a 2px bar in the tab's own colour. Scannable
               // before a single word is read, and it costs the card two pixels
@@ -4832,7 +4833,7 @@ Icon {
                 radius: Math.max(2, Style.cornerRadius - Style.space(1))
                 color: "transparent"
                 border.width: 1.5
-                border.color: Util.alpha(Color.accent, delegateRoot.isSelected ? 0.55 : 0)
+                border.color: Util.alpha(Commons.Color.accent, delegateRoot.isSelected ? 0.55 : 0)
                 Behavior on border.color { ColorAnimation { duration: 150 } }
               }
 
@@ -4897,7 +4898,7 @@ Icon {
                       // tag we add ourselves.
                       textFormat: Text.RichText
                       text: root.highlightName(delegateRoot.name)
-                      color: delegateRoot.isSelected ? Color.accent : Color.popups.text
+                      color: delegateRoot.isSelected ? Commons.Color.accent : Commons.Color.popups.text
                       baseSize: Style.font.title
                       minSize: Style.font.caption
                       font.bold: true
@@ -4924,7 +4925,7 @@ Icon {
                       // One step below the label size: icons set to the same
                       // size as text always look like a sticker on top of it.
                       iconSize: Style.font.caption - 1
-                      foreground: Util.alpha(Color.popups.text, 0.55)
+                      foreground: Util.alpha(Commons.Color.popups.text, 0.55)
                       fontSize: Style.font.caption
                       tooltipText: "Why this matched, and what it would install"
                       bordered: false
@@ -4964,7 +4965,7 @@ Icon {
                     Layout.minimumHeight: Style.space(6)
                     Layout.minimumWidth: 0
                     text: delegateRoot.description || ""
-                    color: Util.alpha(Color.popups.text, 0.6)
+                    color: Util.alpha(Commons.Color.popups.text, 0.6)
                     font.family: Style.font.family
                     font.pixelSize: Style.font.bodySmall
                     textFormat: Text.PlainText
@@ -5009,7 +5010,7 @@ Icon {
                       Layout.alignment: Qt.AlignVCenter
                       visible: delegateRoot.downloadSize !== ""
                       text: delegateRoot.downloadSize
-                      color: Util.alpha(Color.popups.text, 0.55)
+                      color: Util.alpha(Commons.Color.popups.text, 0.55)
                       font.family: Style.font.family
                       font.pixelSize: Style.font.caption
                       textFormat: Text.PlainText
@@ -5139,7 +5140,7 @@ Icon {
               width: parent.width
               Text {
                 text: "Recent"
-                color: Util.alpha(Color.popups.text, 0.5)
+                color: Util.alpha(Commons.Color.popups.text, 0.5)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true
@@ -5149,7 +5150,7 @@ Icon {
               }
               Text {
                 text: "Clear"
-                color: clearRecentMouse.containsMouse ? Color.accent : Util.alpha(Color.popups.text, 0.5)
+                color: clearRecentMouse.containsMouse ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.5)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 textFormat: Text.PlainText
@@ -5179,15 +5180,15 @@ Icon {
                   // eight permanent outlines in the empty state was most of
                   // the "beginner" texture of the panel.
                   color: recentChipMouse.containsMouse
-                    ? Util.alpha(Color.popups.text, 0.11)
-                    : Util.alpha(Color.popups.text, 0.045)
+                    ? Util.alpha(Commons.Color.popups.text, 0.11)
+                    : Util.alpha(Commons.Color.popups.text, 0.045)
                   Behavior on color { ColorAnimation { duration: 120 } }
 
                   Text {
                     id: recentText
                     anchors.centerIn: parent
                     text: modelData
-                    color: recentChipMouse.containsMouse ? Color.accent : Color.popups.text
+                    color: recentChipMouse.containsMouse ? Commons.Color.accent : Commons.Color.popups.text
                     font.family: Style.font.family
                     font.pixelSize: Style.font.caption
                     textFormat: Text.PlainText
@@ -5236,7 +5237,7 @@ Icon {
                       : root.hiddenInstalled > 0
                         ? "Already installed"
                         : "No " + (root.isPacman || root.isAur ? "packages" : "apps") + " found"
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
                 font.bold: true
@@ -5256,7 +5257,7 @@ Icon {
                               ? " match is already installed — Ctrl+H to show it"
                               : " matches are already installed — Ctrl+H to show them")
                           : "Try a different name"
-                color: root.tabError() !== "" ? Color.urgent : Util.alpha(Color.popups.text, 0.5)
+                color: root.tabError() !== "" ? Commons.Color.urgent : Util.alpha(Commons.Color.popups.text, 0.5)
                 horizontalAlignment: Text.AlignHCenter
                 width: Math.min(implicitWidth, parent.width)
                 wrapMode: Text.WordWrap
@@ -5337,7 +5338,7 @@ Icon {
 
         Text {
           text: root.detailRow ? root.detailRow.name : ""
-          color: Color.popups.text
+          color: Commons.Color.popups.text
           font.family: Style.font.family
           font.pixelSize: Style.font.title
           font.bold: true
@@ -5349,7 +5350,7 @@ Icon {
         Button {
           focusable: false
           text: "\u2715"
-          foreground: Color.popups.text
+          foreground: Commons.Color.popups.text
           fontFamily: Style.font.family
           fontSize: Style.font.caption
           onClicked: root.closeDetails()
@@ -5360,7 +5361,7 @@ Icon {
         id: detailsReason
         width: parent.width
         text: root.detailRow ? root.matchReason(root.detailRow.name) : ""
-        color: Util.alpha(Color.popups.text, 0.6)
+        color: Util.alpha(Commons.Color.popups.text, 0.6)
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         wrapMode: Text.WordWrap
@@ -5404,7 +5405,7 @@ Icon {
               Text {
                 width: parent.width
                 text: modelData.label
-                color: Util.alpha(Color.popups.text, 0.45)
+                color: Util.alpha(Commons.Color.popups.text, 0.45)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption - 1
                 font.bold: true
@@ -5414,7 +5415,7 @@ Icon {
               Text {
                 width: parent.width
                 text: modelData.value
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.bodySmall
                 wrapMode: Text.WordWrap
@@ -5513,7 +5514,7 @@ Icon {
     implicitHeight: Style.space(20)
     implicitWidth: chipRow.implicitWidth + Style.space(10)
     radius: Math.max(2, Style.cornerRadius - Style.space(1))
-    color: chip.highlight ? Util.alpha(root.confirmColor, 0.14) : (chip.isPerm ? Util.alpha(Color.accent, 0.12) : Util.alpha(Color.popups.text, 0.055))
+    color: chip.highlight ? Util.alpha(root.confirmColor, 0.14) : (chip.isPerm ? Util.alpha(Commons.Color.accent, 0.12) : Util.alpha(Commons.Color.popups.text, 0.055))
 
     Row {
       id: chipRow
@@ -5522,7 +5523,7 @@ Icon {
 
       Text {
         text: chip.label
-        color: chip.highlight ? Util.alpha(root.confirmColor, 0.55) : (chip.isPerm ? Color.accent : Util.alpha(Color.popups.text, 0.42))
+        color: chip.highlight ? Util.alpha(root.confirmColor, 0.55) : (chip.isPerm ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.42))
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.letterSpacing: 0.4
@@ -5531,7 +5532,7 @@ Icon {
       }
       Text {
         text: chip.value
-        color: chip.highlight ? root.confirmColor : (chip.isPerm ? Color.accent : Util.alpha(Color.popups.text, 0.82))
+        color: chip.highlight ? root.confirmColor : (chip.isPerm ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.82))
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -5552,7 +5553,7 @@ Icon {
     spacing: Style.spacing.xxs
     Text {
       text: hint.keys
-      color: Util.alpha(Color.popups.text, 0.6)
+      color: Util.alpha(Commons.Color.popups.text, 0.6)
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true
@@ -5560,7 +5561,7 @@ Icon {
     }
     Text {
       text: hint.label
-      color: Util.alpha(Color.popups.text, 0.4)
+      color: Util.alpha(Commons.Color.popups.text, 0.4)
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       textFormat: Text.PlainText
@@ -5577,10 +5578,10 @@ Icon {
     implicitHeight: Style.space(24)
     radius: Style.cornerRadius
     color: pill.selected
-      ? Style.selectedFillFor(Color.popups.text, Color.accent)
-      : (pillMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent")
+      ? Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent)
+      : (pillMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent")
     border.width: Style.controlBorderWidth(false, pillMouse.containsMouse)
-    border.color: Style.controlBorder(false, pillMouse.containsMouse, Color.popups.text, Color.accent)
+    border.color: Style.controlBorder(false, pillMouse.containsMouse, Commons.Color.popups.text, Commons.Color.accent)
 
     Row {
       id: pillRow
@@ -5590,7 +5591,7 @@ Icon {
       Icon {
         text: pill.glyph
         visible: pill.glyph !== ""
-        color: pill.selected ? Color.accent : Color.popups.text
+        color: pill.selected ? Commons.Color.accent : Commons.Color.popups.text
         iconSize: Style.font.caption
         Layout.preferredWidth: pill.glyph !== "" ? Style.space(12) : 0
         Layout.alignment: Qt.AlignVCenter
@@ -5599,7 +5600,7 @@ Icon {
       Text {
         id: pillLab
         text: pill.label
-        color: pill.selected ? Color.accent : Color.popups.text
+        color: pill.selected ? Commons.Color.accent : Commons.Color.popups.text
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: pill.selected
@@ -5637,10 +5638,10 @@ Icon {
     // this codebase already signals "this one is the dangerous control" with
     // it on the single-row buttons and the confirm dialog. Matching them keeps
     // one visual language for destruction instead of two.
-    readonly property color tone: act.destructive ? root.confirmColor : Color.accent
+    readonly property color tone: act.destructive ? root.confirmColor : Commons.Color.accent
     color: act.selected
       ? Util.alpha(act.tone, 0.22)
-      : (actMouse.containsMouse ? Util.alpha(act.tone, 0.16) : Util.alpha(Color.popups.text, 0.07))
+      : (actMouse.containsMouse ? Util.alpha(act.tone, 0.16) : Util.alpha(Commons.Color.popups.text, 0.07))
     border.width: Style.space(1)
     border.color: Util.alpha(act.tone, actMouse.containsMouse ? 0.55 : 0.3)
 
@@ -5707,8 +5708,8 @@ Icon {
     // Removal always wears the urgent colour: it is the one action here that
     // takes something away, and it should never be mistaken for an install.
     function branchColor() {
-      if (btn.installed) return Color.urgent
-      if (btn.unavailable) return Color.urgent
+      if (btn.installed) return Commons.Color.urgent
+      if (btn.unavailable) return Commons.Color.urgent
       if (installKind === "pacman") return root.pacmanColor
       if (installKind === "yay" || installKind === "paru") return root.aurColor
       return root.flatpakColor
@@ -5723,7 +5724,7 @@ Icon {
       color: btn.isPending
         ? Util.alpha(root.confirmColor, 0.28)
         : !btn.actionable
-          ? Util.alpha(Color.popups.text, 0.04)
+          ? Util.alpha(Commons.Color.popups.text, 0.04)
           : (mouse.containsMouse ? Util.alpha(btn.branchColor(), 0.32) : Util.alpha(btn.branchColor(), 0.16))
       border.width: Style.spacing.hairline
       border.color: btn.isPending
@@ -5745,7 +5746,7 @@ Icon {
         text: btn.label()
         color: btn.isPending ? root.confirmColor
           : !btn.actionable ? Util.alpha(btn.branchColor(), 0.8)
-            : (mouse.containsMouse ? btn.branchColor() : Color.popups.text)
+            : (mouse.containsMouse ? btn.branchColor() : Commons.Color.popups.text)
         baseSize: Style.font.caption
         minSize: Style.font.bodySmall
         horizontalAlignment: Text.AlignHCenter
@@ -5801,7 +5802,7 @@ Icon {
         anchors.fill: parent
         anchors.margins: Style.spacing.xs
         text: ub.isPending ? "Confirm?" : "Update"
-        color: ub.isPending || mouse.containsMouse ? root.confirmColor : Color.popups.text
+        color: ub.isPending || mouse.containsMouse ? root.confirmColor : Commons.Color.popups.text
         baseSize: Style.font.caption
         minSize: Style.font.bodySmall
         horizontalAlignment: Text.AlignHCenter

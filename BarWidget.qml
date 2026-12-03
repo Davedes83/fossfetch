@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
@@ -12,9 +13,9 @@ BarWidget {
 
   // ------------------------------------------------------------------ colours
   // Shell-theme-aware palette drawn from the host bar + Commons theme.
-  readonly property color foregroundColor: bar ? bar.foreground : Color.foreground
-  readonly property color accentColor: Color.accent
-  readonly property color surfaceAlt: bar ? bar.background : Color.background
+  readonly property color foregroundColor: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color accentColor: Commons.Color.accent
+  readonly property color surfaceAlt: bar ? bar.background : Commons.Color.background
 
   readonly property int panelWidth: setting("panelWidth", 560)
   readonly property int debounceMs: setting("debounceMs", 150)
