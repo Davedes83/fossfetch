@@ -150,6 +150,20 @@ already out of date, which is the other half of what a package manager is for.
   now calls `root.toggleCategorySidebar()`, which flips the state the sidebar
   binds to (and the header button and persisted option share).
 
+- **A single-package pacman update refreshed the whole sync database.** `runUpdate()`
+  ran `pacman -S -y pkg` for one package, re-downloading every repo index just to
+  bump a single app — database refresh is the system update flow's job (Updates
+  tab), not a per-package action. It now runs plain `pacman -S --needed pkg`;
+  if the local DB is stale the user is directed to the system update flow instead.
+  AUR helpers keep plain `-S`; flatpak keeps `update -y <appid>`.
+
+- **A superseded Flatpak permission helper could show one app's chips for another.**
+  `applyPermissions()` now verifies the script's echoed app id matches `permInflight`
+  (`data.appid !== appid`) before caching or painting anything. A late helper's
+  result is discarded entirely — it never clobbers the in-flight app's cache and
+  never lands on any card. A genuine failure still caches empty so it is not
+  retried forever.
+
 - **The plugin is rejected on Omarchy 4.5 / 4.6 (Qt 6.12).** Qt 6.12 ships its
   own `Color` type in the default `QtQuick` namespace, which shadows the shell's
   palette singleton, so a bare `Color.accent` in a plugin now resolves against
