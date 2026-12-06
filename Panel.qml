@@ -1397,9 +1397,17 @@ var upd = root.updateSpecFor(r)
     } catch (e) {
       data = null
     }
+    // A superseded helper can finish after permInflight has moved on (or been
+    // cleared by a cancelled batch). The script echoes the app id it looked up,
+    // so verify it matches the one in flight before caching or displaying --
+    // otherwise a late reply could be shown for the wrong app.
     if (!data || data.error) {
-      // On error, cache empty so the lookup is not retried forever
+      // Genuine failed lookup for appid: cache empty so it is not retried
+      // forever, but never write chips for it.
       root.permCache[appid] = { chips: [] }
+    } else if (data.appid !== appid) {
+      // Superseded helper: the result belongs to a different app. Discard it --
+      // do not clobber appid's cache and do not display it anywhere.
     } else {
       root.permCache[appid] = data
       root.applyPermChips(appid)
@@ -2899,13 +2907,16 @@ var upd = root.updateSpecFor(r)
     installFinishedTimer.restart()
   }
 
-  // Update an already-installed package. For pacman the refresh of the sync
-  // database (-Sy) is required before the bump, otherwise pacman refuses with
-  // "target is up to date" against a stale cache. AUR helpers rebuild anyway
-  // and take the plain -S form; flatpak's own update path is `update <appid>`.
+  // Update an already-installed package. A single-package bump must NOT refresh
+  // the whole sync database (`-Sy`): that is the system update flow's job, run
+  // from the Updates tab, not something a per-package action should trigger.
+  // Plain `-S --needed` upgrades to whatever the local DB already knows about;
+  // if the DB is stale the user is directed to the system update flow instead.
+  // AUR helpers rebuild anyway and take the plain -S form; flatpak's own update
+  // path is `update <appid>`.
   function runUpdate(kind, pkg, name, from, to) {
     var args
-    if (kind === "pacman") args = ["sudo", "pacman", "-S", "-y", pkg]
+    if (kind === "pacman") args = ["sudo", "pacman", "-S", "--needed", pkg]
     else if (kind === "yay") args = ["yay", "-S", pkg]
     else if (kind === "paru") args = ["paru", "-S", pkg]
     else args = ["flatpak", "update", "-y", pkg]

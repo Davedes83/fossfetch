@@ -2403,6 +2403,34 @@ class FossFetchTests(unittest.TestCase):
         self.assertIn("function toggleCategorySidebar", src)
         self.assertNotIn("root.categorySidebar.sidebarVisible", src)
 
+    def test_single_package_update_does_not_refresh_pacman_db(self):
+        # A per-package pacman bump must not refresh the whole sync database
+        # (`-Sy`): that is the system update flow's job, not a single-package
+        # action. Flatpak's `-y` is its own assumeyes flag, not a DB refresh.
+        with open(PANEL, encoding="utf-8") as fh:
+            src = fh.read()
+        start = src.index("function runUpdate")
+        end = src.index("\n  }", start)
+        body = src[start:end]
+        self.assertIn('["sudo", "pacman", "-S", "--needed"', body)
+        self.assertNotIn('["sudo", "pacman", "-S", "-y"', body)
+
+    def test_permission_lookup_verifies_returned_app_id(self):
+        # A superseded helper can finish after permInflight has moved on; the
+        # script echoes the app id it looked up, so applyPermissions must verify
+        # it matches the in-flight id before caching or displaying anything.
+        with open(PANEL, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("data.appid !== appid", src)
+        self.assertIn("function applyPermissions", src)
+        body = src[src.index("function applyPermissions"):]
+        body = body[:body.index("\n  }")]
+        # A result for a different app is discarded, not cached or painted.
+        self.assertIn("Superseded helper", body)
+        self.assertIn("do not clobber appid's cache", body)
+        # A genuine failure still caches empty so it is not retried forever.
+        self.assertIn("not retried", body)
+
     def test_details_sheet_is_f2_only(self):
         with open(PANEL, encoding="utf-8") as fh:
             src = fh.read()
