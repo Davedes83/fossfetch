@@ -1381,13 +1381,15 @@ var upd = root.updateSpecFor(r)
   }
 
   function applyPermissions(text) {
-    // The id that was in flight when this reply arrived -- not a queue head and
-    // not a row index. If the batch was cancelled (queue reset by a new search)
-    // the cache is still filled, but only rows whose CURRENT flatpakPkg is this
-    // same id are ever updated.
+    // Capture the id that was in flight when this reply arrived, but do NOT
+    // clear it yet: we must verify the response belongs to this lookup before
+    // mutating any state (the in-flight id, the cache, or the queue). A
+    // superseded helper can finish after permInflight has moved on, or the
+    // response may be unparseable or an error — in all those cases we discard
+    // it entirely rather than caching empty chips for the wrong app.
     var appid = root.permInflight
-    root.permInflight = ""
     if (appid === "") {
+      // No lookup in flight (batch was cancelled): discard this reply entirely.
       root.permFinishOne()
       return
     }
@@ -1397,21 +1399,17 @@ var upd = root.updateSpecFor(r)
     } catch (e) {
       data = null
     }
-    // A superseded helper can finish after permInflight has moved on (or been
-    // cleared by a cancelled batch). The script echoes the app id it looked up,
-    // so verify it matches the one in flight before caching or displaying --
-    // otherwise a late reply could be shown for the wrong app.
-    if (!data || data.error) {
-      // Genuine failed lookup for appid: cache empty so it is not retried
-      // forever, but never write chips for it.
-      root.permCache[appid] = { chips: [] }
-    } else if (data.appid !== appid) {
-      // Superseded helper: the result belongs to a different app. Discard it --
-      // do not clobber appid's cache and do not display it anywhere.
-    } else {
-      root.permCache[appid] = data
-      root.applyPermChips(appid)
+    if (!data || data.error || data.appid !== appid) {
+      // Superseded, failed, or unverifiable reply: discard entirely. Do not
+      // clobber any app's cache and do not paint any chips.
+      root.permInflight = ""
+      root.permFinishOne()
+      return
     }
+    // Verified: this response belongs to the in-flight lookup.
+    root.permInflight = ""
+    root.permCache[appid] = data
+    root.applyPermChips(appid)
     root.permFinishOne()
   }
 

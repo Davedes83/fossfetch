@@ -2418,18 +2418,25 @@ class FossFetchTests(unittest.TestCase):
     def test_permission_lookup_verifies_returned_app_id(self):
         # A superseded helper can finish after permInflight has moved on; the
         # script echoes the app id it looked up, so applyPermissions must verify
-        # it matches the in-flight id before caching or displaying anything.
+        # it matches the in-flight id before touching permInflight, the cache,
+        # or the queue. A failed or unverifiable reply is discarded entirely --
+        # it never caches empty chips for another app.
         with open(PANEL, encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn("data.appid !== appid", src)
         self.assertIn("function applyPermissions", src)
         body = src[src.index("function applyPermissions"):]
         body = body[:body.index("\n  }")]
-        # A result for a different app is discarded, not cached or painted.
-        self.assertIn("Superseded helper", body)
-        self.assertIn("do not clobber appid's cache", body)
-        # A genuine failure still caches empty so it is not retried forever.
-        self.assertIn("not retried", body)
+        # permInflight is captured first and only cleared after a verified match.
+        self.assertIn("var appid = root.permInflight", body)
+        self.assertNotIn("root.permInflight = \"\"", body[:body.index("if (!data")])
+        # A result for a different app, a failed reply, or an unparseable reply
+        # is discarded entirely: no cache write, no chip paint.
+        self.assertIn("Superseded, failed, or unverifiable reply", body)
+        self.assertIn("clobber any app's cache", body)
+        self.assertNotIn("permCache[appid] = { chips: [] }", body)
+        # Only a verified match updates the cache and paints chips.
+        self.assertIn("Verified: this response belongs", body)
 
     def test_details_sheet_is_f2_only(self):
         with open(PANEL, encoding="utf-8") as fh:
