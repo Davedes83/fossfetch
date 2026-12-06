@@ -161,8 +161,9 @@ already out of date, which is the other half of what a package manager is for.
   `applyPermissions()` now verifies the script's echoed app id matches `permInflight`
   (`data.appid !== appid`) before caching or painting anything. A late helper's
   result is discarded entirely — it never clobbers the in-flight app's cache and
-  never lands on any card. A genuine failure still caches empty so it is not
-  retried forever.
+  never lands on any card. A failed, unparseable, or superseded reply is also
+  discarded entirely rather than caching empty chips for another app; only a
+  verified match updates the cache and paints chips.
 
 - **The plugin is rejected on Omarchy 4.5 / 4.6 (Qt 6.12).** Qt 6.12 ships its
   own `Color` type in the default `QtQuick` namespace, which shadows the shell's
