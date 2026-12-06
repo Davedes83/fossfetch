@@ -1345,18 +1345,20 @@ var upd = root.updateSpecFor(r)
 
   // ---------------------------------------------- flatpak permissions
   readonly property string flatpakPermScript: Qt.resolvedUrl("./flatpak_permissions.py").toString().replace("file://", "")
-  // The app id whose permission lookup is currently in flight. The result is
-  // bound to that id, NEVER to a row index: the list can be replaced by a new
-  // search, a filter change or a re-sort while the subprocess is still running,
-  // and writing the reply back to a captured index would paint one app's
-  // permissions onto whatever card now happens to sit there -- possibly making
-  // a more privileged app look harmless just before it is installed.
-  property string permInflight: ""
+  // Requests that have been launched but not yet answered, in launch order. A
+  // completion is matched to the OLDEST outstanding request -- the one that
+  // launched it -- never to "whatever is in flight now", and never to a row
+  // index: the list can be replaced by a new search, filter or sort while the
+  // subprocess runs. Binding a completion to its own request is what lets a
+  // superseded helper be discarded without disturbing the request still running
+  // (or its permission disclosure).
+  property var permOutstanding: []
 
   function fetchPermissions() {
-    // Process permission queue one at a time to avoid overwhelming the system
+    // Process permission queue one at a time: never launch a second lookup while
+    // an earlier one is unanswered, or a late reply could be mistaken for it.
+    if (root.permOutstanding.length > 0) return
     if (root.permQueue.length === 0) {
-      root.permInflight = ""
       root.enrichBusy = false
       root.pumpEnrich()
       return
@@ -1366,7 +1368,7 @@ var upd = root.updateSpecFor(r)
       root.permFinishOne()
       return
     }
-    root.permInflight = item.appid
+    root.permOutstanding.push({ appid: item.appid })
     permProc.command = ["python3", root.flatpakPermScript, item.appid]
     permProc.running = false
     permProc.running = true
@@ -1381,35 +1383,39 @@ var upd = root.updateSpecFor(r)
   }
 
   function applyPermissions(text) {
-    // Capture the id that was in flight when this reply arrived, but do NOT
-    // clear it yet: we must verify the response belongs to this lookup before
-    // mutating any state (the in-flight id, the cache, or the queue). A
-    // superseded helper can finish after permInflight has moved on, or the
-    // response may be unparseable or an error — in all those cases we discard
-    // it entirely rather than caching empty chips for the wrong app.
-    var appid = root.permInflight
-    if (appid === "") {
-      // No lookup in flight (batch was cancelled): discard this reply entirely.
-      root.permFinishOne()
-      return
-    }
+    // Nothing was launched, so there no request this reply could belong to.
+    if (root.permOutstanding.length === 0) return
+
+    // Replies arrive in launch order, so this completion belongs to the oldest
+    // outstanding request. Peek rather than shift: a reply that names a
+    // different app must leave that request -- and its disclosure -- pending.
+    var req = root.permOutstanding[0]
     var data
     try {
       data = JSON.parse(text)
     } catch (e) {
       data = null
     }
-    if (!data || data.error || data.appid !== appid) {
-      // Superseded, failed, or unverifiable reply: discard entirely. Do not
-      // clobber any app's cache and do not paint any chips.
-      root.permInflight = ""
-      root.permFinishOne()
-      return
+
+    // A superseded helper can finish after a newer lookup has been launched.
+    // Its reply names the app it actually looked up, so a mismatch means this
+    // completion is not the answer to `req`: discard it and leave `req`
+    // pending, the real reply for it is still on the way.
+    if (data && typeof data.appid === "string" && data.appid !== req.appid) return
+
+    // This reply does answer `req`, so that request is now complete.
+    root.permOutstanding.shift()
+    if (!data || data.error) {
+      // Failed lookup for the app we asked about: cache empty so its row does
+      // not sit in a permanent "loading" state. Cached against req.appid, never
+      // against another app.
+      root.permCache[req.appid] = { chips: [] }
+    } else {
+      root.permCache[req.appid] = data
+      root.applyPermChips(req.appid)
     }
-    // Verified: this response belongs to the in-flight lookup.
-    root.permInflight = ""
-    root.permCache[appid] = data
-    root.applyPermChips(appid)
+    // A newer request is still running; it drives the queue when it answers.
+    if (root.permOutstanding.length > 0) return
     root.permFinishOne()
   }
 
@@ -2319,12 +2325,15 @@ var upd = root.updateSpecFor(r)
   function enqueueEnrich() {
     // A prior enrich whose onStreamFinished never fired (e.g. a process that
     // failed to start) would leave enrichBusy latched and silently disable all
-    // future enrichment, so always reset it when (re)queueing.
+    // future enrichment, so always reset it when (re)queueing. Same for an
+    // in-flight permission request whose reply belongs to a previous search:
+    // clearing permOutstanding lets the new batch's requests run.
     enrichBusy = false
     enrichQueue = []
     flatpakQueue = []
     localQueue = []
     permQueue = []
+    permOutstanding = []
     var cachedPerms = []
     for (var i = 0; i < filteredModel.count; i++) {
       var e = filteredModel.get(i)

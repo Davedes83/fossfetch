@@ -158,12 +158,14 @@ already out of date, which is the other half of what a package manager is for.
   AUR helpers keep plain `-S`; flatpak keeps `update -y <appid>`.
 
 - **A superseded Flatpak permission helper could show one app's chips for another.**
-  `applyPermissions()` now verifies the script's echoed app id matches `permInflight`
-  (`data.appid !== appid`) before caching or painting anything. A late helper's
-  result is discarded entirely — it never clobbers the in-flight app's cache and
-  never lands on any card. A failed, unparseable, or superseded reply is also
-  discarded entirely rather than caching empty chips for another app; only a
-  verified match updates the cache and paints chips.
+  Permission completions are now matched to their own outstanding request
+  (`permOutstanding`, peeked oldest-first) rather than to "whatever is in flight
+  now", and never to a row index. A superseded helper's reply names the app it
+  actually looked up, so a mismatch is discarded entirely — it leaves the
+  running request, its cache entry, and the queue untouched, and the pending
+  app's disclosure survives for the rest of the batch. Only a verified match
+  clears that request, caches against `req.appid`, and paints chips onto rows
+  whose CURRENT `flatpakPkg` still matches.
 
 - **The plugin is rejected on Omarchy 4.5 / 4.6 (Qt 6.12).** Qt 6.12 ships its
   own `Color` type in the default `QtQuick` namespace, which shadows the shell's

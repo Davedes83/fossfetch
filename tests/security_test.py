@@ -2354,12 +2354,17 @@ class FossFetchTests(unittest.TestCase):
         # A permission lookup that outlived a new search / filter / sort used to
         # write its answer back to a captured row index, so one app could show
         # another app's -- possibly weaker -- permissions right before install.
+        # Completions are now matched to their own outstanding request (peeked
+        # oldest-first), never to a row index, and superseded replies leave the
+        # running request untouched. Results are painted only onto rows whose
+        # CURRENT flatpakPkg still matches the request's app id.
         with open(PANEL, encoding="utf-8") as fh:
             src = fh.read()
-        self.assertIn("property string permInflight", src)
+        self.assertIn("property var permOutstanding", src)
         self.assertIn("function applyPermChips", src)
         self.assertNotIn("permFetchQueue", src)
         self.assertNotIn("permQueue.push({ index:", src)
+        self.assertNotIn("permInflight", src)
         body = src[src.index("function applyPermChips"):]
         body = body[:body.index("\n  }")]
         self.assertIn("r.flatpakPkg !== appid", body)
@@ -2415,28 +2420,31 @@ class FossFetchTests(unittest.TestCase):
         self.assertIn('["sudo", "pacman", "-S", "--needed"', body)
         self.assertNotIn('["sudo", "pacman", "-S", "-y"', body)
 
-    def test_permission_lookup_verifies_returned_app_id(self):
-        # A superseded helper can finish after permInflight has moved on; the
-        # script echoes the app id it looked up, so applyPermissions must verify
-        # it matches the in-flight id before touching permInflight, the cache,
-        # or the queue. A failed or unverifiable reply is discarded entirely --
-        # it never caches empty chips for another app.
+    def test_permission_completion_is_bound_to_the_request_that_launched_it(self):
+        # A superseded helper can finish after a newer lookup has been launched.
+        # The reply names the app it actually looked up, so a completion has to be
+        # matched to its own request (the oldest outstanding one) instead of to
+        # "whatever is in flight now". A mismatched reply is discarded WITHOUT
+        # touching the still-running request, its disclosure, or the queue.
         with open(PANEL, encoding="utf-8") as fh:
             src = fh.read()
-        self.assertIn("data.appid !== appid", src)
         self.assertIn("function applyPermissions", src)
+        self.assertIn("property var permOutstanding", src)
         body = src[src.index("function applyPermissions"):]
         body = body[:body.index("\n  }")]
-        # permInflight is captured first and only cleared after a verified match.
-        self.assertIn("var appid = root.permInflight", body)
-        self.assertNotIn("root.permInflight = \"\"", body[:body.index("if (!data")])
-        # A result for a different app, a failed reply, or an unparseable reply
-        # is discarded entirely: no cache write, no chip paint.
-        self.assertIn("Superseded, failed, or unverifiable reply", body)
-        self.assertIn("clobber any app's cache", body)
-        self.assertNotIn("permCache[appid] = { chips: [] }", body)
-        # Only a verified match updates the cache and paints chips.
-        self.assertIn("Verified: this response belongs", body)
+        # The oldest outstanding request is peeked, not shifted, so a superseded
+        # reply leaves it pending.
+        self.assertIn("var req = root.permOutstanding[0", body)
+        mismatch = body.index("data.appid !== req.appid")
+        self.assertLess(body.index("var req = root.permOutstanding[0"), mismatch)
+        self.assertLess(mismatch, body.index("root.permOutstanding.shift()"))
+        # A mismatched reply returns without advancing the queue or dropping the
+        # pending request: its disclosure survives for the rest of the batch.
+        self.assertIn("return", body[mismatch:body.index("root.permOutstanding.shift()")])
+        # The reply is cached against its own request's app id, never another's.
+        self.assertIn("root.permCache[req.appid]", body)
+        self.assertNotIn("permInflight", src)
+
 
     def test_details_sheet_is_f2_only(self):
         with open(PANEL, encoding="utf-8") as fh:
