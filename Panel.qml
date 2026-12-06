@@ -194,6 +194,15 @@ Panel {
   // Categories sidebar state (persisted)
   property bool categorySidebarOpen: false
 
+  // Single entry point for opening/closing the categories sidebar. The sidebar
+  // component binds its `sidebarVisible` to this property (and feeds user
+  // dismissals back through onVisibleChanged), so toggling the state here keeps
+  // the header button, the Ctrl+B shortcut and the persisted option in sync.
+  function toggleCategorySidebar() {
+    root.categorySidebarOpen = !root.categorySidebarOpen
+    root.persistOptions()
+  }
+
   // Result density setting (persisted): compact, cozy, spacious
   property string density: "cozy"
 
@@ -1336,18 +1345,28 @@ var upd = root.updateSpecFor(r)
 
   // ---------------------------------------------- flatpak permissions
   readonly property string flatpakPermScript: Qt.resolvedUrl("./flatpak_permissions.py").toString().replace("file://", "")
-  property var permFetchQueue: []
-  property int permFetchIndex: 0
+  // The app id whose permission lookup is currently in flight. The result is
+  // bound to that id, NEVER to a row index: the list can be replaced by a new
+  // search, a filter change or a re-sort while the subprocess is still running,
+  // and writing the reply back to a captured index would paint one app's
+  // permissions onto whatever card now happens to sit there -- possibly making
+  // a more privileged app look harmless just before it is installed.
+  property string permInflight: ""
 
   function fetchPermissions() {
     // Process permission queue one at a time to avoid overwhelming the system
     if (root.permQueue.length === 0) {
-      enrichBusy = false
-      pumpEnrich()
+      root.permInflight = ""
+      root.enrichBusy = false
+      root.pumpEnrich()
       return
     }
     var item = root.permQueue.shift()
-    root.permFetchQueue.push(item)
+    if (!item || !item.appid) {
+      root.permFinishOne()
+      return
+    }
+    root.permInflight = item.appid
     permProc.command = ["python3", root.flatpakPermScript, item.appid]
     permProc.running = false
     permProc.running = true
@@ -1362,39 +1381,57 @@ var upd = root.updateSpecFor(r)
   }
 
   function applyPermissions(text) {
-    if (root.permFetchQueue.length === 0) return
-    var item = root.permFetchQueue.shift()
-    var idx = item.index
-    var appid = item.appid
+    // The id that was in flight when this reply arrived -- not a queue head and
+    // not a row index. If the batch was cancelled (queue reset by a new search)
+    // the cache is still filled, but only rows whose CURRENT flatpakPkg is this
+    // same id are ever updated.
+    var appid = root.permInflight
+    root.permInflight = ""
+    if (appid === "") {
+      root.permFinishOne()
+      return
+    }
     var data
     try {
       data = JSON.parse(text)
     } catch (e) {
-      // On error, cache empty and continue
-      root.permCache[appid] = { chips: [] }
-      if (root.permQueue.length > 0) {
-        root.fetchPermissions()
-      } else {
-        enrichBusy = false
-        root.pumpEnrich()
-      }
-      return
+      data = null
     }
-    if (data.error) {
+    if (!data || data.error) {
+      // On error, cache empty so the lookup is not retried forever
       root.permCache[appid] = { chips: [] }
     } else {
       root.permCache[appid] = data
-      if (idx >= 0 && idx < filteredModel.count) {
-        filteredModel.setProperty(idx, "flatpakPerms", JSON.stringify(data.chips || []))
-      }
+      root.applyPermChips(appid)
     }
-    // Continue with next in queue
+    root.permFinishOne()
+  }
+
+  // Paint cached chips onto every row whose CURRENT flatpak app id matches.
+  // Resolved fresh on each call, so a late reply can only land on the app it
+  // actually describes, and a row built after the cache was filled still gets
+  // its chips.
+  function applyPermChips(appid) {
+    var entry = root.permCache[appid]
+    if (!entry) return
+    var chips = JSON.stringify(entry.chips || [])
+    for (var i = 0; i < filteredModel.count; i++) {
+      var r = filteredModel.get(i)
+      if (!r || r.flatpakPkg !== appid) continue
+      if (r.flatpakPerms !== chips) filteredModel.setProperty(i, "flatpakPerms", chips)
+    }
+  }
+
+  // Advance the enrich pump after a permission lookup completes (successfully
+  // or not). Also unlatches enrichBusy, which a dropped/aborted reply would
+  // otherwise leave stuck on.
+  function permFinishOne() {
     if (root.permQueue.length > 0) {
       root.fetchPermissions()
-    } else {
-      enrichBusy = false
-      root.pumpEnrich()
+      return
     }
+    root.enrichBusy = false
+    root.pumpEnrich()
   }
 
   function applyFlatpakInfo(text) {
@@ -2282,6 +2319,7 @@ var upd = root.updateSpecFor(r)
     flatpakQueue = []
     localQueue = []
     permQueue = []
+    var cachedPerms = []
     for (var i = 0; i < filteredModel.count; i++) {
       var e = filteredModel.get(i)
       if (!e || e._pkg === undefined || e._pkg === "") continue
@@ -2297,14 +2335,22 @@ var upd = root.updateSpecFor(r)
       if (e.flatpakPkg === "" || e.flatpakPkg === undefined) {
         flatpakQueue.push({ index: i, name: e.name, pkg: e._pkg })
       }
-      // Queue flatpak rows for permission lookup if not cached
+      // Queue flatpak rows for permission lookup unless the answer is cached.
+      // The queue carries the immutable app id only -- indices are resolved at
+      // write time (see applyPermChips), because the rows can be replaced by a
+      // search/filter/sort while a lookup is still running.
       if (e.flatpakPkg !== "" && e.flatpakPkg !== undefined) {
         var fp = e.flatpakPkg
         if (root.permCache[fp] === undefined) {
-          permQueue.push({ index: i, appid: fp })
+          permQueue.push({ appid: fp })
+        } else {
+          cachedPerms.push(fp)
         }
       }
     }
+    // Rows built by a fresh search start with empty chips even when the
+    // permissions are already cached, so paint those from the cache now.
+    for (var c = 0; c < cachedPerms.length; c++) root.applyPermChips(cachedPerms[c])
     pumpEnrich()
   }
 
@@ -3392,21 +3438,30 @@ var upd = root.updateSpecFor(r)
 
   // ------------------------------------------------------------- the terminal
 
-// The user's own terminal, never a hard-coded one.
-//
-// The fallback used to be "kitty", which silently worked for the author and
-// did nothing for everyone else: `TERMINAL` is unset in the Omarchy shell's
-// environment, so every user who is not a kitty user got a terminal that could
-// not start -- a window that flashed and vanished, or no window at all.
-//
-// Order of preference:
-//   1. xdg-terminal-exec. It reads ~/.config/xdg-terminals.list, which is
-//      exactly where `omarchy default terminal <x>` writes the user's choice,
-//      so this follows their setting with no Omarchy-specific coupling.
-//   2. `omarchy-default-terminal`, the script that reads that same list.
-//   3. TERMINAL / TERMINAL_CMD from the environment.
-//   4. kitty, purely as a last resort.
-property string terminalRunner: ""   // "" | "xdg" | "<name>"
+  // The user's own terminal, never a hard-coded one -- and never with a
+  // hard-coded exec flag either.
+  //
+  // Two separate bugs lived here:
+  //
+  //   1. The fallback used to be "kitty", which silently worked for the author
+  //      and did nothing for everyone else.
+  //   2. The fix for (1) handed everything to xdg-terminal-exec and assumed it
+  //      would prepend the right "run this command" flag. It only does that when
+  //      the chosen desktop entry declares TerminalArgExec/X-TerminalArgExec --
+  //      kitty.desktop does, foot.desktop (Arch/Omarchy's own default!) does not.
+  //      So on foot the plugin ran `foot sudo pacman -S pkg`, foot ignored the
+  //      trailing words and opened an ordinary shell: the install terminal came
+  //      up empty and nothing was installed.
+  //
+  // So resolve BOTH the binary and its exec flag here:
+  //   1. `omarchy-default-terminal` prints the binary name for the terminals
+  //      Omarchy supports (foot, kitty, alacritty, ghostty) and follows
+  //      `omarchy default terminal <x>`, i.e. ~/.config/xdg-terminals.list.
+  //   2. Otherwise ask xdg-terminal-exec which desktop entry it would use and
+  //      take the binary out of the id, then TERMINAL / TERMINAL_CMD.
+  //   3. Finally, a per-terminal table of the flag that actually runs a command.
+  property string terminalBin: ""
+  property string terminalExecFlag: ""
 
   function detectTerminal() {
     // Re-running is harmless and cheap; a user who changes their default
@@ -3416,25 +3471,53 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
   }
 
   function applyTerminalProbe(text) {
-    var t = String(text || "").trim()
-    if (t === "xdg") { root.terminalRunner = "xdg"; return }
-    // The script can echo several lines; the first non-empty one is the name.
-    var lines = t.split("\n")
-    for (var i = 0; i < lines.length; i++) {
-      var name = lines[i].trim()
-      if (name !== "" && name !== "xdg") { root.terminalRunner = name; return }
+    // Expected: "<binary>\t<exec flag>", e.g. "foot\t-e".
+    var out = String(text || "").split("\n")
+    for (var i = 0; i < out.length; i++) {
+      var line = out[i].trim()
+      if (line === "") continue
+      var parts = line.split("\t")
+      var bin = (parts[0] || "").trim().split(/\s+/)[0]
+      var flag = (parts[1] || "").trim()
+      if (bin === "") continue
+      root.terminalBin = bin
+      root.terminalExecFlag = flag !== "" ? flag : "-e"
+      return
     }
     // Nothing resolved. terminalArgv() falls back to kitty, which at worst
     // reproduces the old behaviour instead of silently doing nothing.
-    root.terminalRunner = ""
+    root.terminalBin = ""
+    root.terminalExecFlag = ""
   }
 
   Process {
     id: terminalProc
     command: ["sh", "-c",
-      "if command -v xdg-terminal-exec >/dev/null 2>&1; then echo xdg; "
-      + "elif command -v omarchy-default-terminal >/dev/null 2>&1; then omarchy-default-terminal 2>/dev/null; "
-      + "else printf '%s' \"${TERMINAL:-${TERMINAL_CMD:-kitty}}\"; fi"]
+      "bin=\"\"\n"
+      // 1. Omarchy's own resolver: binary name for a supported terminal.
+      + "if command -v omarchy-default-terminal >/dev/null 2>&1; then "
+      + "bin=$(omarchy-default-terminal 2>/dev/null | head -n1); fi\n"
+      // 2. xdg-terminal-exec knows the chosen desktop id; keep the last dotted
+      //    component, which is the binary for nearly every terminal
+      //    (foot.desktop -> foot, com.mitchellh.ghostty.desktop -> ghostty).
+      + "if [ -z \"$bin\" ] && command -v xdg-terminal-exec >/dev/null 2>&1; then "
+      + "id=$(xdg-terminal-exec --print-id 2>/dev/null); id=${id%%:*}; "
+      + "case \"$id\" in *.desktop) bin=${id%.desktop}; bin=${bin##*.} ;; esac; fi\n"
+      // 3. The environment, then kitty as the last resort.
+      + "[ -z \"$bin\" ] && bin=${TERMINAL:-${TERMINAL_CMD:-kitty}}\n"
+      // A full command line in TERMINAL: the binary is the first word.
+      + "set -- $bin; bin=$1; [ -z \"$bin\" ] && bin=kitty; bin=${bin##*/}\n"
+      // The flag that actually runs a command. foot/kitty/alacritty/ghostty/
+      // konsole/xfce4-terminal/xterm/urxvt/st/rio/... all take -e; the GNOME
+      // family and a few others take --; terminator takes -x; wezterm needs a
+      // subcommand.
+      + "case \"$bin\" in\n"
+      + "wezterm) flag='start --' ;;\n"
+      + "gnome-terminal|kgx|ptyxis|blackbox|mate-terminal) flag='--' ;;\n"
+      + "terminator) flag='-x' ;;\n"
+      + "*) flag='-e' ;;\n"
+      + "esac\n"
+      + "printf '%s\\t%s\\n' \"$bin\" \"$flag\""]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.applyTerminalProbe(text || "")
@@ -3443,11 +3526,11 @@ property string terminalRunner: ""   // "" | "xdg" | "<name>"
 
   // argv prefix for running `args` in a terminal window.
   function terminalArgv(args) {
-    var run = root.terminalRunner
-    if (run === "xdg") return ["xdg-terminal-exec"].concat(args)
-    if (run !== "") return [run, "-e"].concat(args)
-    return ["kitty", "-e"].concat(args)
+    var bin = root.terminalBin !== "" ? root.terminalBin : "kitty"
+    var flag = root.terminalExecFlag !== "" ? root.terminalExecFlag : "-e"
+    return [bin].concat(flag.split(/\s+/)).concat(args)
   }
+
 
   // ------------------------------------------------------------- the panel
   // Popup-surface conventions shared with the system dropdowns. The panel
@@ -4483,8 +4566,11 @@ Icon {
                 } else if (event.key === Qt.Key_B && (event.modifiers & Qt.ControlModifier)) {
                   // Toggle the categories sidebar. Ctrl+B is free (B = Browse)
                   // and mnemonic. Works from anywhere in the panel since the
-                  // search field owns focus.
-                  root.categorySidebar.sidebarVisible = !root.categorySidebar.sidebarVisible
+                  // search field owns focus. Routed through the panel's own
+                  // state, which the sidebar binds to -- `categorySidebar` is a
+                  // lexical component id, not a property of root, so reaching
+                  // through root for it would just raise a QML error.
+                  root.toggleCategorySidebar()
                   event.accepted = true
                 } else if (event.key === Qt.Key_H && (event.modifiers & Qt.ControlModifier)) {
                   // Hide / show packages already installed.

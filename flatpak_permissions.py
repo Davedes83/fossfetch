@@ -12,8 +12,75 @@
 
 import json
 import os
+import select
 import subprocess
 import sys
+import time
+
+# Hard cap on how much of `flatpak remote-info` we will ever hold in memory, and
+# how long the child may run. The metadata dump comes from a configured/remote
+# source, so it is untrusted input: without a byte bound a hostile or broken
+# remote could stream an arbitrarily large document into this process (and then
+# into the panel's StdioCollector) within the timeout. Fail closed on overflow.
+MAX_OUTPUT_BYTES = 256 * 1024
+TIMEOUT_SECONDS = 15
+READ_CHUNK = 8192
+
+
+class OutputTooLarge(Exception):
+    """The child produced more than MAX_OUTPUT_BYTES; the run was aborted."""
+
+
+def run_bounded(argv, limit, timeout):
+    """Run argv and return (stdout_text, returncode), reading at most `limit` bytes.
+
+    stdout is streamed in fixed-size chunks with a shared deadline rather than
+    collected by a buffering helper: the cap is enforced as the bytes arrive, so
+    memory use stays bounded no matter what the child writes.
+    stderr is discarded (never buffered), so only stdout can grow. On overflow
+    or timeout the child is killed and the exception propagates; callers treat
+    that as a failed lookup.
+    """
+    proc = subprocess.Popen(
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    deadline = time.monotonic() + timeout
+    chunks = []
+    total = 0
+    try:
+        fd = proc.stdout.fileno()
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(argv, timeout)
+            ready, _, _ = select.select([fd], [], [], remaining)
+            if not ready:
+                raise subprocess.TimeoutExpired(argv, timeout)
+            # Never ask for more than one byte past the cap: that is enough to
+            # notice an overflow without ever holding the overflow.
+            chunk = os.read(fd, min(READ_CHUNK, limit + 1 - total))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > limit:
+                raise OutputTooLarge()
+            chunks.append(chunk)
+        remaining = deadline - time.monotonic()
+        try:
+            returncode = proc.wait(timeout=max(remaining, 0.1))
+        except subprocess.TimeoutExpired:
+            raise subprocess.TimeoutExpired(argv, timeout)
+    except BaseException:
+        proc.kill()
+        proc.wait()
+        raise
+    finally:
+        if proc.stdout is not None:
+            proc.stdout.close()
+    return b"".join(chunks).decode("utf-8", "replace"), returncode
 
 def parse_flatpak_metadata(text):
     """Parse flatpak remote-info --show-metadata output into a dict."""
@@ -154,26 +221,28 @@ def main():
     if not appid:
         sys.exit(1)
     
-    # Fetch metadata from Flathub remote
+    # Fetch metadata from Flathub remote (bounded: bytes, time, stderr discarded)
     try:
-        result = subprocess.run(
+        stdout, returncode = run_bounded(
             ['flatpak', 'remote-info', '--show-metadata', 'flathub', appid],
-            capture_output=True,
-            text=True,
-            timeout=15
+            limit=MAX_OUTPUT_BYTES,
+            timeout=TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
         print(json.dumps({'error': 'timeout'}), file=sys.stderr)
         sys.exit(1)
+    except OutputTooLarge:
+        print(json.dumps({'error': 'output too large'}), file=sys.stderr)
+        sys.exit(1)
     except FileNotFoundError:
         print(json.dumps({'error': 'flatpak not found'}), file=sys.stderr)
         sys.exit(1)
-    
-    if result.returncode != 0:
+
+    if returncode != 0:
         print(json.dumps({'error': 'not found'}), file=sys.stderr)
         sys.exit(1)
-    
-    sections = parse_flatpak_metadata(result.stdout)
+
+    sections = parse_flatpak_metadata(stdout)
     perms = extract_permissions(sections)
     chips = format_permission_chips(perms)
     

@@ -2327,6 +2327,82 @@ class FossFetchTests(unittest.TestCase):
         body = body[:body.index("\n  }")]
         self.assertEqual(body.count('\"kitty\"'), 1)
 
+    def test_terminal_exec_flag_matches_the_chosen_terminal(self):
+        # foot.desktop ships no TerminalArgExec / X-TerminalArgExec (kitty's
+        # does), so delegating the whole launch to xdg-terminal-exec produced
+        # `foot sudo pacman -S pkg`. foot has no positional command: it opened
+        # an ordinary shell and nothing was installed. The probe therefore has
+        # to resolve the binary AND the flag that runs a command.
+        with open(PANEL, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("property string terminalExecFlag", src)
+        self.assertIn("function applyTerminalProbe", src)
+        # The per-terminal flag table, with -e as the default (foot, kitty,
+        # alacritty, ghostty, konsole, xfce4-terminal, xterm, urxvt, st, rio).
+        self.assertIn('case \\"$bin\\" in', src)
+        self.assertIn("*) flag='-e'", src)
+        self.assertIn("gnome-terminal|kgx|ptyxis|blackbox|mate-terminal) flag='--'", src)
+        # The flag must actually be spliced into the argv, not dropped.
+        body = src[src.index("function terminalArgv"):]
+        body = body[:body.index("\n  }")]
+        self.assertIn("flag.split", body)
+        self.assertIn("[bin].concat", body)
+        # A bare xdg-terminal-exec prefix no longer exists.
+        self.assertNotIn('["xdg-terminal-exec"].concat', src)
+
+    def test_permission_chips_are_bound_to_an_app_id_not_a_row_index(self):
+        # A permission lookup that outlived a new search / filter / sort used to
+        # write its answer back to a captured row index, so one app could show
+        # another app's -- possibly weaker -- permissions right before install.
+        with open(PANEL, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("property string permInflight", src)
+        self.assertIn("function applyPermChips", src)
+        self.assertNotIn("permFetchQueue", src)
+        self.assertNotIn("permQueue.push({ index:", src)
+        body = src[src.index("function applyPermChips"):]
+        body = body[:body.index("\n  }")]
+        self.assertIn("r.flatpakPkg !== appid", body)
+        self.assertNotIn("item.index", src)
+
+    def test_permission_lookup_bounds_its_output(self):
+        with open(os.path.join(PLUGIN, "flatpak_permissions.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        # Streamed with a hard byte cap; capture_output=True buffered whatever
+        # the remote served until the timeout expired.
+        self.assertIn("MAX_OUTPUT_BYTES", src)
+        self.assertIn("class OutputTooLarge", src)
+        self.assertIn("select.select", src)
+        self.assertNotIn("subprocess.run(", src)
+
+    def test_run_bounded_fails_closed_on_an_oversize_reply(self):
+        # Functional check: a `flatpak` that never stops writing must be killed
+        # at the cap, not buffered to completion.
+        script = os.path.join(PLUGIN, "flatpak_permissions.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = os.path.join(tmp, "flatpak")
+            with open(fake, "w", encoding="utf-8") as fh:
+                fh.write("#!/bin/sh\nyes 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'\n")
+            os.chmod(fake, 0o755)
+            env = dict(os.environ)
+            env["PATH"] = tmp + os.pathsep + env.get("PATH", "")
+            proc = subprocess.run(
+                [sys.executable, script, "com.example.Big"],
+                capture_output=True, text=True, timeout=60, env=env)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("output too large", proc.stderr)
+        self.assertLess(len(proc.stdout), 64 * 1024)
+
+    def test_ctrl_b_toggles_the_sidebar_through_real_state(self):
+        # `categorySidebar` is a lexical component id, not a property of root,
+        # so `root.categorySidebar.sidebarVisible` raised a QML error instead of
+        # toggling anything.
+        with open(PANEL, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("root.toggleCategorySidebar()", src)
+        self.assertIn("function toggleCategorySidebar", src)
+        self.assertNotIn("root.categorySidebar.sidebarVisible", src)
+
     def test_details_sheet_is_f2_only(self):
         with open(PANEL, encoding="utf-8") as fh:
             src = fh.read()

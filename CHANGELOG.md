@@ -112,6 +112,44 @@ already out of date, which is the other half of what a package manager is for.
 
 ### Fixed
 
+- **Installs opened an empty terminal for anyone not on kitty.** The launch
+  path handed the package command to `xdg-terminal-exec` and trusted it to add
+  the "run this command" flag — but that only happens when the chosen desktop
+  entry declares `TerminalArgExec` / `X-TerminalArgExec`, and `foot.desktop`
+  (Arch's and Omarchy's own default) declares neither. The result was
+  `foot sudo pacman -S pkg`: foot has no positional command, so it opened a
+  plain shell and nothing was installed. The plugin now resolves the terminal
+  binary *and* its exec flag itself (`omarchy-default-terminal` →
+  `xdg-terminal-exec --print-id` → `$TERMINAL` → kitty) and applies a
+  per-terminal table: `-e` for foot, kitty, alacritty, ghostty, konsole,
+  xfce4-terminal, xterm, urxvt, st and rio; `--` for the GNOME family and
+  ptyxis; `-x` for terminator; `start --` for wezterm. Installing works
+  whatever terminal you actually run.
+
+- **A Flatpak permission chip could belong to a different app than the card it
+  sat on.** The permission lookup queued `{ index, appid }`, kept that entry
+  across a new search / filter / sort, and wrote the reply back to the stale
+  numeric row index — so an app could show another app's (possibly weaker)
+  permissions immediately before it was installed. Results are now bound to
+  the immutable app id: `permInflight` carries the id, `applyPermChips()` walks
+  the current model and only touches rows whose `flatpakPkg` still matches, and
+  cached chips are repainted when a rebuilt row arrives empty. Rows can no
+  longer be updated by a reply that was meant for a card that is gone.
+
+- **The permission lookup buffered whatever the remote served.**
+  `flatpak_permissions.py` ran `flatpak remote-info --show-metadata` with
+  `capture_output=True` and only a 15-second timeout, so a hostile or broken
+  metadata source could push an unbounded document into memory (and then into
+  the panel's `StdioCollector`). The child's stdout is now streamed through a
+  deadline and a hard 256 KiB aggregate cap, stderr is discarded rather than
+  buffered, and an overflow kills the child and fails the lookup closed.
+
+- **`Ctrl+B` raised a QML error instead of toggling the categories sidebar.**
+  The shortcut reached through `root.categorySidebar.sidebarVisible`, but
+  `categorySidebar` is a lexical component id, not a property of `root`. It
+  now calls `root.toggleCategorySidebar()`, which flips the state the sidebar
+  binds to (and the header button and persisted option share).
+
 - **The plugin is rejected on Omarchy 4.5 / 4.6 (Qt 6.12).** Qt 6.12 ships its
   own `Color` type in the default `QtQuick` namespace, which shadows the shell's
   palette singleton, so a bare `Color.accent` in a plugin now resolves against
