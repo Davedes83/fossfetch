@@ -2325,15 +2325,18 @@ var upd = root.updateSpecFor(r)
   function enqueueEnrich() {
     // A prior enrich whose onStreamFinished never fired (e.g. a process that
     // failed to start) would leave enrichBusy latched and silently disable all
-    // future enrichment, so always reset it when (re)queueing. Same for an
-    // in-flight permission request whose reply belongs to a previous search:
-    // clearing permOutstanding lets the new batch's requests run.
+    // future enrichment, so always reset it when (re)queueing. Do NOT reset
+    // permOutstanding here: an in-flight permission process keeps running until
+    // its reply arrives, and clearing the outstanding request would let a late
+    // reply from the old process be mistaken for the new batch's request and
+    // cache empty chips for the wrong app. The running process completes against
+    // its own request (applyPermissions matches data.appid to req.appid), then
+    // permFinishOne drains the now-empty queue and starts a fresh enrich cycle.
     enrichBusy = false
     enrichQueue = []
     flatpakQueue = []
     localQueue = []
     permQueue = []
-    permOutstanding = []
     var cachedPerms = []
     for (var i = 0; i < filteredModel.count; i++) {
       var e = filteredModel.get(i)

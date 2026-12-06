@@ -2445,6 +2445,23 @@ class FossFetchTests(unittest.TestCase):
         self.assertIn("root.permCache[req.appid]", body)
         self.assertNotIn("permInflight", src)
 
+    def test_permission_outstanding_survives_batch_reset(self):
+        # enqueueEnrich() resets permQueue on a new search/filter/sort but must
+        # NOT clear permOutstanding: an in-flight permission process keeps its
+        # request identity until its reply arrives, so a late reply is matched
+        # to the app it actually looked up rather than to a new batch's
+        # request, which could otherwise cache an empty permission list for
+        # the wrong app.
+        with open(PANEL, encoding="utf-8") as fh:
+            src = fh.read()
+        start = src.index("function enqueueEnrich")
+        end = src.index("\n  }", start)
+        body = src[start:end]
+        self.assertIn("permQueue = []", body)
+        self.assertNotIn("permOutstanding = []", body)
+        # permOutstanding is not reset by enqueueEnrich: it is only pushed in
+        # fetchPermissions and shifted in applyPermissions, so an in-flight
+        # process keeps its request identity until its reply arrives.
 
     def test_details_sheet_is_f2_only(self):
         with open(PANEL, encoding="utf-8") as fh:

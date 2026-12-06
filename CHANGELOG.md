@@ -165,7 +165,10 @@ already out of date, which is the other half of what a package manager is for.
   running request, its cache entry, and the queue untouched, and the pending
   app's disclosure survives for the rest of the batch. Only a verified match
   clears that request, caches against `req.appid`, and paints chips onto rows
-  whose CURRENT `flatpakPkg` still matches.
+  whose CURRENT `flatpakPkg` still matches. `permOutstanding` is no longer
+  cleared when a new batch starts: an in-flight process completes against its
+  own request before the next lookup is launched, so a late reply can never be
+  mistaken for a different app's.
 
 - **The plugin is rejected on Omarchy 4.5 / 4.6 (Qt 6.12).** Qt 6.12 ships its
   own `Color` type in the default `QtQuick` namespace, which shadows the shell's
