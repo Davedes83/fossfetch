@@ -470,7 +470,7 @@ readonly property bool batchArmed: root.pendingAction !== null && root.batchQueu
       return ["flatpak", "install", "--assumeyes", "flathub"].concat(pkgs)
     }
     if (g.mode === "update") {
-      if (g.kind === "pacman") return ["sudo", "pacman", "-S", "-y"].concat(pkgs)
+      if (g.kind === "pacman") return ["sudo", "pacman", "-S", "--needed"].concat(pkgs)
       if (g.kind === "yay") return ["yay", "-S"].concat(pkgs)
       if (g.kind === "paru") return ["paru", "-S"].concat(pkgs)
       return ["flatpak", "update", "-y"].concat(pkgs)
