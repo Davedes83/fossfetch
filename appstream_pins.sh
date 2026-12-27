@@ -37,18 +37,18 @@
 # installed by pacman, /usr/share/swcatalog is used instead and these pins are
 # irrelevant. Tests may override via FOSSFETCH_PINNED_VER / FOSSFETCH_PINNED_SUMS
 # (documents the exact pin under test; shipping defaults remain these constants).
-PINNED_PKGVER='20260821'
+PINNED_PKGVER='20261227'
 PINNED_SHA256SUMS=(
-  '170ef4957375bbcc323742b52c7bca6ad87dcf15ce6a5b0ef57992c3e0f19bee' # core     xml
-  '7989bb311baa38ef545250282aa065d23281c46dfb8faabe4c653487bdbded5c' # core   48x48
-  'eeb7667241ac81e266de1c8246384ec25722ed2b942293bb4d2009178b7fc4f2' # core   64x64
-  '7989bb311baa38ef545250282aa065d23281c46dfb8faabe4c653487bdbded5c' # core  128x128
-  '60716951977b405d9dea4b8c3c64dc73eab40d777a60cf22633fb149af3bbb93' # extra     xml
-  'ca1abf84f1c05f407cf64b6f3d096b736b420931af685ff4dadadb49d1057f40' # extra   48x48
-  '0afb0aaacb5ef3fa988d54ca3d062ce82e14f14feac8385981c6ba2b0db650a6' # extra   64x64
-  '272ab715b8f629e5245f892cfb3938f6630f2d9ffbe6dd7ab70a17bce4c79e3a' # extra  128x128
-  '483b5dbf75ca736388d98dc1845538238a3d210dda825f6315c4341ee0761f9c' # multilib  xml
-  '1b5c3906201fcf47e78969262c4c4de3567819765e5611745384583c32c61761' # multilib 48x48
-  '63fc7af8ad16dbecea0477ddd0257518a1c8f411432db87d8254e8431464c3d0' # multilib 64x64
-  'c83722fc4d223ae4a7cb64e030b3f94812ca69d133aa768cef01f50102f2e737' # multilib128x128
+  '03a9fe734bf5a7c529bb48560936f0fb6ff4da6d9dfc86d128c41e1cde0c0952' # core     xml
+  '7989bb311baa38ef545250282aa065d23281c46dfb8faabe4c653487bdbded5c' # core     icons-48x48
+  '7989bb311baa38ef545250282aa065d23281c46dfb8faabe4c653487bdbded5c' # core     icons-64x64
+  '7989bb311baa38ef545250282aa065d23281c46dfb8faabe4c653487bdbded5c' # core     icons-128x128
+  'f08bc32100ef4854c209eb2ecca84a86cf7d77cca402f2b1e6f83bc0d12dc048' # extra    xml
+  'a2501ccf312dc4c50b9d41155f8554b59967ae2539fcf2dd3a028498a8d3d675' # extra    icons-48x48
+  '8cb89f308e563d029c228c90744a0477ff38356940486141e4f567435fcaee58' # extra    icons-64x64
+  'b4402e48178edc87272a37f173fed88824ff225a32e3c4559bbd1e111307f016' # extra    icons-128x128
+  'a9189302c51d3673a3442461beaa598e2d27f7c6dcaaae6da83e47d0561ca8d4' # multilib xml
+  '53ef18779c7dec540caa147b24fcb96d9af433e8bcdb9e9f41dd7d5f6266aeb2' # multilib icons-48x48
+  '1521526d8588740cf21dc508cd966620bcda8dc53b8b86c333df349935f25c9d' # multilib icons-64x64
+  'a715641f7d9b67b66eaa1737e1b733f0556d7c0c467125e8e3857f86b3371908' # multilib icons-128x128
 )
